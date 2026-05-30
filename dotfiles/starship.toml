@@ -2,9 +2,9 @@ format = """
 \
 [](fg:blue)\
 $os\
-[](bg:blue fg:red)\
+[](bg:blue fg:yellow)\
 $username\
-[](bg:red fg:green)\
+[](bg:yellow fg:green)\
 $directory\
 [ ](fg:green)\
 $git_branch\
@@ -14,7 +14,7 @@ $character"""
 
 [username]
 show_always = true
-format = '[$user ](bg:red fg:black)'
+format = '[$user ](bg:yellow fg:black)'
 disabled = false
 
 [os]
@@ -68,7 +68,7 @@ Void = " "
 Windows = "󰍲 "
 
 [cmd_duration]
-format = "[$duration](fg:red)"
+format = "[$duration](fg:yellow)"
 
 [directory]
 format = "[$path](bg:green fg:black)"

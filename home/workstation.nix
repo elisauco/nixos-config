@@ -4,7 +4,9 @@ let
 in
 {
   imports = [
-    inputs.noctalia.homeModules.default
+    ../modules/zsh.nix
+    ../modules/nvf.nix
+    ../modules/noctalia.nix
   ];
 
   home.username = "elisauco";
@@ -12,7 +14,7 @@ in
   home.stateVersion = "25.11";
 
   home.sessionVariables = {
-    GTK_THEME = "Materia-dark";
+    GTK_THEME = "adw-gtk3";
     QT_QPA_PLATFORMTHEME = "gtk3";
   };
 
@@ -21,15 +23,18 @@ in
 
     gtk3.extraConfig = {
       gtk-application-prefer-dark-theme = 1;
+      force = true;
     };
 
+    gtk4.theme = null;  # default from 26.05
     gtk4.extraConfig = {
       gtk-application-prefer-dark-theme = 1;
+      force = true;
     };
 
     theme = {
-      name = "Materia-dark";
-      package = pkgs.materia-theme;
+      name = "adw-gtk3";
+      package = pkgs.adw-gtk3;
     };
 
     iconTheme = {
@@ -45,16 +50,16 @@ in
   };
   
   services.hyprpolkitagent.enable = true;
-  wayland.windowManager.hyprland.systemd.enable = true;
 
   programs = {
-    noctalia-shell.enable = true;
-
-    firefox.enable = true;
-    btop.enable = true;
-
-    neovim = {
+    firefox = {
       enable = true;
+      configPath = "${config.xdg.configHome}/mozilla/firefox";  # Default from 26.05
+    };
+
+    btop = {
+      enable = true;
+      package = pkgs.btop-rocm;
     };
 
     git = {
@@ -74,52 +79,17 @@ in
 	signByDefault = true;
       };
     }; 
+
     ssh = {
       enable = true;
       enableDefaultConfig = false;
-      matchBlocks."github.com" = {
+      settings."github.com" = {
         hostname = "github.com";
 	user = "git";
 	identityFile = "~/.ssh/id_ed25519";
 	addKeysToAgent = "yes";
       };
     };
-
-    zsh = {
-      enable = true;
-      enableCompletion = true;
-      autosuggestion.enable = true;
-
-      history = {
-        size = 10000;
-        ignoreAllDups = true;
-	path = "$HOME/.zsh_history";
-	ignorePatterns = ["rm *" "pkill *" "cp *"];
-      };
-
-      shellAliases = {
-        sudo = "sudo ";
-	vi = "nvim";
-	vim = "nvim";
-	c = "clear";
-	ll = "ls -la";
-	".." = "cd ../";
-	"..." = "cd .../";
-	nixswitch = "sudo nixos-rebuild switch";
-	nixgc = "sudo nix-collect-garbage";
-      };
-
-      initContent = ''
-        eval "$(starship init zsh)"
-	(cat ~/.cache/wal/sequences &)
-	source ~/.cache/wal/colors-tty.sh
-      '';
-    };
-  };
-
-  xdg.desktopEntries.steam = {
-    name = "Steam";
-    prefersNonDefaultGPU = false;
   };
 
   xdg.configFile = {
@@ -136,11 +106,13 @@ in
     starship
     networkmanagerapplet
     fd
+    openrgb
 
     pywalfox-native
     tor-browser
     transmission_4-gtk
-    xfce.thunar
+    thunar
+    tumbler
     spotify
   ];
 }

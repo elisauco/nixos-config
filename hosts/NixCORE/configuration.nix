@@ -1,6 +1,9 @@
 { config, pkgs, inputs, ... }:
 let
-  pkgsUnstable = inputs.nixpkgs-unstable.legacyPackages.x86_64-linux;
+  pkgsUnstable = import inputs.nixpkgs-unstable {
+    system = "x86_64-linux";
+    config.allowUnfree = true;
+  };
 in
 {
   imports =
@@ -9,7 +12,18 @@ in
       inputs.home-manager.nixosModules.default
     ];
   
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix = {
+    settings = {
+      experimental-features = [ "nix-command" "flakes" ];
+      auto-optimise-store = true;
+    };
+
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 7d";
+    };
+  };
 
   home-manager = {
     useUserPackages = true;
@@ -20,7 +34,7 @@ in
 
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
-    initrd.kernelModules = [ "amdgpu" ];
+    initrd.kernelModules = [ "amdgpu" "nct6775" ];
 
     loader = {
       grub = {
@@ -31,10 +45,11 @@ in
         configurationLimit = 4;
         gfxmodeEfi = "2560x1440";
         gfxmodeBios = "2560x1440";
-        splashImage = ../../dotfiles/grub/splash.jpg;
+	theme = pkgs.minimal-grub-theme;
+	splashImage = null; #../../dotfiles/grub/background.png;
 
         extraEntries = ''
-          menuentry "Windows 11" {
+          menuentry "Windows" --class windows11 {
 	    savedefault
             insmod part_gpt
             insmod fat
@@ -46,12 +61,6 @@ in
       efi.canTouchEfiVariables = true;
       timeout = 10;
     };
-  };
-
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 7d";
   };
 
   systemd.services.toggle-xhc = {
@@ -116,6 +125,11 @@ in
     pipewire.pulse.enable = true;
     blueman.enable = true;
     gvfs.enable = true;
+
+    hardware.openrgb = {
+      enable = true;
+      motherboard = "amd";
+    };
   };
 
   users.users.elisauco = {
@@ -129,38 +143,37 @@ in
   users.defaultUserShell = pkgs.zsh;
 
   programs = {
-    
     virt-manager.enable = true;
+
     hyprland = {
       enable = true;
+      withUWSM = true;
       xwayland.enable = true;
     };
 
     zsh.enable = true;
+    coolercontrol.enable = true;
     
-    zsh.loginShellInit = ''
-      if [ -z "$WAYLAND_DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
-        exec hyprland
-      fi
-    '';
     steam = {
       enable = true;
+      package = pkgsUnstable.steam;
       remotePlay.openFirewall = true;
       localNetworkGameTransfers.openFirewall = true;
     };
   };
 
   environment = {
+#    pathsToLink = [
+#      "/share/applications"
+#      "/share/xdg-desktop-portal"
+#    ];
+
     systemPackages = with pkgs; [
       nano
       wget
-      git
       rsync
-      tmux
       rocmPackages.rocm-smi
-      rocmPackages.amdsmi
       gcc
-      lm_sensors
     ] ++ [
       (pkgsUnstable.llama-cpp.override {
         cudaSupport = false;
